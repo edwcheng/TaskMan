@@ -139,6 +139,44 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    [HttpPut("me/preferences")]
+    public async Task<ActionResult<UserResponse>> UpdatePreferences(
+        UpdatePreferencesRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (UserPreferenceRules.ValidateLocale(request.Locale) is { } localeError)
+        {
+            return InvalidField("locale", localeError);
+        }
+
+        if (UserPreferenceRules.ValidateColorScheme(request.ColorScheme) is { } schemeError)
+        {
+            return InvalidField("colorScheme", schemeError);
+        }
+
+        var userId = User.GetUserId();
+
+        var user = await db.Users.SingleOrDefaultAsync(
+            x => x.Id == userId,
+            cancellationToken);
+
+        if (user is null)
+        {
+            await AuthSession.SignOutAsync(HttpContext);
+            return UnauthorizedProblem();
+        }
+
+        user.Preferences = new UserPreferences
+        {
+            Locale = request.Locale!,
+            ColorScheme = request.ColorScheme!,
+        };
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return Ok(user.ToResponse());
+    }
+
     private UnauthorizedObjectResult UnauthorizedProblem() =>
         Unauthorized(new ProblemDetails
         {

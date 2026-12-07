@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using TaskMan.Domain.Entities;
 using TaskMan.Infrastructure.Persistence;
 
 #nullable disable
@@ -235,6 +236,9 @@ namespace TaskMan.Infrastructure.Persistence.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<UserPreferences>("Preferences")
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("Role")
                         .IsRequired()

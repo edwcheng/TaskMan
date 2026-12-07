@@ -1,8 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import i18n from '../i18n'
 import { registerPrimeVueConfig } from '../i18n/primevueBridge'
+import * as authApi from '../api/auth'
+import type { User, UserPreferences } from '../api/types'
+import { useAuthStore } from './auth'
 import { useUiStore } from './ui'
+
+vi.mock('../api/auth', () => ({
+  updatePreferences: vi.fn(),
+}))
 
 // Mirrors main.ts: register a config object standing in for PrimeVue's live
 // reactive config so the locale swap can be asserted without an app.
@@ -15,6 +22,7 @@ beforeEach(() => {
   i18n.global.locale.value = 'en'
   registerPrimeVueConfig(primeVueConfig)
   setActivePinia(createPinia())
+  vi.clearAllMocks()
 })
 
 describe('useUiStore', () => {
@@ -126,5 +134,108 @@ describe('useUiStore', () => {
     expect(i18n.global.locale.value).toBe('zh-CN')
     expect(document.documentElement.lang).toBe('zh-CN')
     expect(primeVueConfig.locale.today).toBe('今天')
+  })
+})
+
+describe('useUiStore preferences', () => {
+  const signedInUser: User = {
+    id: '00000000-0000-0000-0000-000000000001',
+    userName: 'alice',
+    displayName: 'Alice',
+    role: 'User',
+    isActive: true,
+    createdAt: '2026-11-22T00:00:00Z',
+    lastLoginAt: null,
+    preferences: null,
+  }
+
+  function signIn(): void {
+    const auth = useAuthStore()
+
+    auth.user = signedInUser
+    auth.status = 'authenticated'
+  }
+
+  beforeEach(() => {
+    vi.mocked(authApi.updatePreferences).mockResolvedValue(signedInUser)
+  })
+
+  it('applies server preferences to the document and localStorage', () => {
+    const ui = useUiStore()
+
+    ui.applyServerPreferences({ locale: 'zh-TW', colorScheme: 'mint' })
+
+    expect(ui.locale).toBe('zh-TW')
+    expect(ui.scheme).toBe('mint')
+    expect(i18n.global.locale.value).toBe('zh-TW')
+    expect(document.documentElement.lang).toBe('zh-TW')
+    expect(localStorage.getItem('taskman.locale')).toBe('zh-TW')
+    expect(localStorage.getItem('taskman.scheme')).toBe('mint')
+  })
+
+  it('ignores unsupported server values', () => {
+    const ui = useUiStore()
+
+    // The API validates on write, so this simulates a corrupt payload.
+    ui.applyServerPreferences({
+      locale: 'fr',
+      colorScheme: 'midnight',
+    } as unknown as UserPreferences)
+
+    expect(ui.locale).toBe('en')
+    expect(ui.scheme).toBe('slate')
+    expect(localStorage.getItem('taskman.locale')).toBeNull()
+  })
+
+  it('saves language changes to the account when signed in', async () => {
+    signIn()
+
+    const ui = useUiStore()
+    ui.setLocale('zh-CN')
+
+    await vi.waitFor(() => {
+      expect(authApi.updatePreferences).toHaveBeenCalledWith({
+        locale: 'zh-CN',
+        colorScheme: 'slate',
+      })
+    })
+  })
+
+  it('keeps language changes local when anonymous', () => {
+    const ui = useUiStore()
+
+    ui.setLocale('zh-CN')
+
+    expect(authApi.updatePreferences).not.toHaveBeenCalled()
+    expect(localStorage.getItem('taskman.locale')).toBe('zh-CN')
+  })
+
+  it('detects custom local settings and remembers a declined import', () => {
+    const ui = useUiStore()
+
+    expect(ui.hasCustomLocalPreferences()).toBe(false)
+
+    ui.setLocale('zh-TW')
+
+    expect(ui.hasCustomLocalPreferences()).toBe(true)
+
+    expect(ui.isPreferenceImportDeclined()).toBe(false)
+    ui.dismissPreferenceImport()
+    expect(ui.isPreferenceImportDeclined()).toBe(true)
+    expect(localStorage.getItem('taskman.prefsImportDeclined')).toBe('true')
+  })
+
+  it('imports local settings into the account on request', async () => {
+    signIn()
+
+    const ui = useUiStore()
+    ui.setLocale('zh-TW')
+
+    await ui.importLocalPreferences()
+
+    expect(authApi.updatePreferences).toHaveBeenCalledWith({
+      locale: 'zh-TW',
+      colorScheme: 'slate',
+    })
   })
 })

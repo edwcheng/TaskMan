@@ -1,5 +1,5 @@
 import { client } from './client'
-import type { User } from './types'
+import type { User, UserPreferences } from './types'
 
 export interface LoginPayload {
   userName: string
@@ -29,4 +29,12 @@ export async function logout(): Promise<void> {
 
 export async function changePassword(payload: ChangePasswordPayload): Promise<void> {
   await client.post('/auth/change-password', payload)
+}
+
+// Saves the signed-in user's language and color scheme (PLAN.md Phase 7);
+// the server validates both values and returns the updated profile.
+export async function updatePreferences(payload: UserPreferences): Promise<User> {
+  const response = await client.put<User>('/auth/me/preferences', payload)
+
+  return response.data
 }

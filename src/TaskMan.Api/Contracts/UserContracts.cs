@@ -2,6 +2,8 @@ using TaskMan.Domain.Enums;
 
 namespace TaskMan.Api.Contracts;
 
+public sealed record UserPreferencesResponse(string Locale, string ColorScheme);
+
 public sealed record UserResponse(
     Guid Id,
     string UserName,
@@ -9,7 +11,8 @@ public sealed record UserResponse(
     UserRole Role,
     bool IsActive,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? LastLoginAt);
+    DateTimeOffset? LastLoginAt,
+    UserPreferencesResponse? Preferences);
 
 public sealed record CreateUserRequest(
     string? UserName,
@@ -23,5 +26,7 @@ public sealed record UpdateUserRequest(
     bool? IsActive);
 
 public sealed record ResetPasswordRequest(string? NewPassword);
+
+public sealed record UpdatePreferencesRequest(string? Locale, string? ColorScheme);
 
 public sealed record AssignableUserResponse(Guid Id, string UserName, string DisplayName);

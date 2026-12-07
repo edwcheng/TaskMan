@@ -24,6 +24,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired();
         builder.Property(x => x.CreatedAt).HasColumnType("timestamp with time zone").IsRequired();
         builder.Property(x => x.LastLoginAt).HasColumnType("timestamp with time zone");
+        builder.Property(x => x.Preferences).HasColumnType("jsonb");
 
         builder.HasIndex(x => x.NormalizedUserName).IsUnique();
     }

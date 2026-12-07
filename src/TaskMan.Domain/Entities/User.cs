@@ -23,4 +23,6 @@ public sealed class User
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset? LastLoginAt { get; set; }
+
+    public UserPreferences? Preferences { get; set; }
 }

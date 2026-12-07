@@ -13,7 +13,10 @@ public static class UserMapping
             user.Role,
             user.IsActive,
             user.CreatedAt,
-            user.LastLoginAt);
+            user.LastLoginAt,
+            user.Preferences is null
+                ? null
+                : new UserPreferencesResponse(user.Preferences.Locale, user.Preferences.ColorScheme));
 
     public static AssignableUserResponse ToAssignableResponse(this User user) =>
         new(user.Id, user.UserName, user.DisplayName);

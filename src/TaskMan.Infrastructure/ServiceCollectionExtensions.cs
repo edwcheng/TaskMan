@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using TaskMan.Domain.Entities;
 using TaskMan.Infrastructure.Auth;
 using TaskMan.Infrastructure.Persistence;
@@ -29,12 +30,19 @@ public static class ServiceCollectionExtensions
 
         storagePaths.EnsureWritable();
 
+        // User preferences are stored as JSONB; dynamic JSON serialization lets
+        // Npgsql map the UserPreferences POCO with System.Text.Json.
+        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+        dataSourceBuilder.EnableDynamicJson();
+        var dataSource = dataSourceBuilder.Build();
+
+        services.AddSingleton(dataSource);
         services.AddSingleton(storagePaths);
         services.AddSingleton<IAttachmentStore>(
             sp => new DiskAttachmentStore(
                 storagePaths.AttachmentsPath,
                 sp.GetRequiredService<ILogger<DiskAttachmentStore>>()));
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(dataSource));
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<DatabaseInitializer>();
 

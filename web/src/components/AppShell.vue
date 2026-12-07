@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Avatar from 'primevue/avatar'
@@ -10,8 +10,10 @@ import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Toast from 'primevue/toast'
+import { useConfirm } from 'primevue/useconfirm'
 import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
+import { useToasts } from '../composables/toasts'
 import { locales, type Locale } from '../i18n'
 import { colorSchemes, type ColorSchemeId } from '../theme'
 import ForumSidebar from './ForumSidebar.vue'
@@ -19,6 +21,8 @@ import ForumSidebar from './ForumSidebar.vue'
 const auth = useAuthStore()
 const ui = useUiStore()
 const router = useRouter()
+const confirmation = useConfirm()
+const toasts = useToasts()
 const { t } = useI18n()
 
 const search = ref('')
@@ -67,6 +71,49 @@ async function signOut() {
   await auth.logout()
   router.push({ path: '/login' })
 }
+
+// Server preferences win when signed in (PLAN.md Phase 7): the account's
+// saved language and scheme are applied as soon as the session resolves.
+watch(
+  () => auth.user,
+  (user) => {
+    if (user?.preferences) {
+      ui.applyServerPreferences(user.preferences)
+    }
+  },
+  { immediate: true }
+)
+
+// First sign-in with no saved preferences: offer to import this device's
+// settings once (declining remembers the choice per browser). Deferred to
+// mount because ConfirmDialog only listens once it is mounted.
+onMounted(() => {
+  const user = auth.user
+
+  if (!user || user.preferences || ui.isPreferenceImportDeclined()) {
+    return
+  }
+
+  if (!ui.hasCustomLocalPreferences()) {
+    return
+  }
+
+  confirmation.require({
+    header: t('profile.importPromptTitle'),
+    message: t('profile.importPrompt'),
+    acceptLabel: t('profile.importAccept'),
+    rejectLabel: t('profile.importDecline'),
+    reject: () => ui.dismissPreferenceImport(),
+    accept: async () => {
+      try {
+        await ui.importLocalPreferences()
+        toasts.success(t('profile.importDone'))
+      } catch {
+        toasts.error(t('profile.importFailed'))
+      }
+    },
+  })
+})
 
 function submitSearch() {
   const q = search.value.trim()

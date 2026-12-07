@@ -3,15 +3,16 @@ import i18n from '../i18n'
 import AppShell from '../components/AppShell.vue'
 import { useAuthStore } from '../stores/auth'
 import { safeReturnTo } from '../utils/returnUrl'
+import AdminForumsView from '../views/AdminForumsView.vue'
+import AdminUsersView from '../views/AdminUsersView.vue'
 import LoginView from '../views/LoginView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
-import PlaceholderView from '../views/PlaceholderView.vue'
+import ProfileView from '../views/ProfileView.vue'
 import TaskDetailView from '../views/TaskDetailView.vue'
 import TaskFormView from '../views/TaskFormView.vue'
 import TaskListView from '../views/TaskListView.vue'
 
-// Phase 6 ships the task screens; Phase 7 replaces the remaining placeholders
-// (admin screens and profile) with real ones. Meta titles are i18n keys.
+// Phase 7 ships the admin screens and the profile; meta titles are i18n keys.
 const routes: RouteRecordRaw[] = [
   {
     path: '/login',
@@ -63,22 +64,19 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'admin/users',
         name: 'admin-users',
-        component: PlaceholderView,
-        props: { title: 'shell.userManagement' },
+        component: AdminUsersView,
         meta: { title: 'shell.userManagement', admin: true },
       },
       {
         path: 'admin/forums',
         name: 'admin-forums',
-        component: PlaceholderView,
-        props: { title: 'shell.forumManagement' },
+        component: AdminForumsView,
         meta: { title: 'shell.forumManagement', admin: true },
       },
       {
         path: 'profile',
         name: 'profile',
-        component: PlaceholderView,
-        props: { title: 'shell.profile' },
+        component: ProfileView,
         meta: { title: 'shell.profile' },
       },
     ],

@@ -237,7 +237,10 @@ internal sealed record UserPayload(
     string Role,
     bool IsActive,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? LastLoginAt);
+    DateTimeOffset? LastLoginAt,
+    UserPreferencesPayload? Preferences);
+
+internal sealed record UserPreferencesPayload(string Locale, string ColorScheme);
 
 internal sealed record PagedPayload<T>(
     IReadOnlyList<T> Items,

@@ -21,6 +21,7 @@ const sampleUser: User = {
   isActive: true,
   createdAt: '2026-11-22T00:00:00Z',
   lastLoginAt: null,
+  preferences: null,
 }
 
 beforeEach(() => {

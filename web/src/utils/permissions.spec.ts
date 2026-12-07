@@ -16,6 +16,7 @@ const author: User = {
   isActive: true,
   createdAt: '2026-01-01T00:00:00Z',
   lastLoginAt: null,
+  preferences: null,
 }
 
 const assignee: User = {
@@ -26,6 +27,7 @@ const assignee: User = {
   isActive: true,
   createdAt: '2026-01-01T00:00:00Z',
   lastLoginAt: null,
+  preferences: null,
 }
 
 const other: User = {
@@ -36,6 +38,7 @@ const other: User = {
   isActive: true,
   createdAt: '2026-01-01T00:00:00Z',
   lastLoginAt: null,
+  preferences: null,
 }
 
 const admin: User = {
@@ -46,6 +49,7 @@ const admin: User = {
   isActive: true,
   createdAt: '2026-01-01T00:00:00Z',
   lastLoginAt: null,
+  preferences: null,
 }
 
 const task: TaskDetail = {

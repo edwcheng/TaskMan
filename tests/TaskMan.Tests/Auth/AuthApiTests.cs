@@ -260,4 +260,62 @@ public sealed class AuthApiTests(ApiFixture fixture)
             "application/problem+json",
             third.Content.Headers.ContentType?.ToString());
     }
+
+    [Fact]
+    public async Task Preferences_default_to_null_and_are_saved_via_me_preferences()
+    {
+        using var admin = await ApiTestClient.AdminClientAsync(fixture.Factory);
+        var userName = ApiTestClient.UniqueUserName("prefs");
+        await ApiTestClient.CreateUserAsync(admin, userName);
+
+        using var client = ApiTestClient.Create(fixture.Factory);
+
+        await ApiTestClient.LoginAsync(client, userName, ApiTestClient.UserPassword);
+
+        var before = await ApiTestClient.MeAsync(client);
+        Assert.Null(before.Preferences);
+
+        var save = await client.PutAsJsonAsync(
+            "/api/auth/me/preferences",
+            new { locale = "zh-TW", colorScheme = "mint" });
+
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+
+        var saved = await save.Content.ReadFromJsonAsync<UserPayload>();
+        Assert.NotNull(saved);
+        Assert.Equal("zh-TW", saved!.Preferences!.Locale);
+        Assert.Equal("mint", saved.Preferences.ColorScheme);
+
+        var me = await ApiTestClient.MeAsync(client);
+        Assert.Equal("zh-TW", me.Preferences!.Locale);
+        Assert.Equal("mint", me.Preferences.ColorScheme);
+    }
+
+    [Fact]
+    public async Task Preferences_reject_unsupported_locale_and_scheme()
+    {
+        using var admin = await ApiTestClient.AdminClientAsync(fixture.Factory);
+        var userName = ApiTestClient.UniqueUserName("prefsbad");
+        await ApiTestClient.CreateUserAsync(admin, userName);
+
+        using var client = ApiTestClient.Create(fixture.Factory);
+
+        await ApiTestClient.LoginAsync(client, userName, ApiTestClient.UserPassword);
+
+        var badLocale = await client.PutAsJsonAsync(
+            "/api/auth/me/preferences",
+            new { locale = "fr", colorScheme = "slate" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, badLocale.StatusCode);
+
+        var badScheme = await client.PutAsJsonAsync(
+            "/api/auth/me/preferences",
+            new { locale = "en", colorScheme = "midnight" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, badScheme.StatusCode);
+
+        // The failed writes left the preferences untouched.
+        var me = await ApiTestClient.MeAsync(client);
+        Assert.Null(me.Preferences);
+    }
 }

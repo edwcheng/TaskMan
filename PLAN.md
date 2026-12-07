@@ -2,7 +2,7 @@
 
 **Status:** Approved (v2.1)  
 **Date:** 19 November 2026  
-**Delivery status:** Phase 0 complete · Phase 1 complete · Phase 2 complete · Phase 3 complete · Phase 4 complete · Phase 5 complete · Phase 6 complete · Phase 7 next  
+**Delivery status:** Phase 0 complete · Phase 1 complete · Phase 2 complete · Phase 3 complete · Phase 4 complete · Phase 5 complete · Phase 6 complete · Phase 7 complete · Phase 8 next  
 **Target:** Forum-style task management application
 
 ### Revision summary (v1 → v2)
@@ -175,6 +175,7 @@ All primary keys are GUIDs generated with `Guid.CreateVersion7()`. All timestamp
 | IsActive | bool | Deactivated users cannot log in; content remains attributed |
 | CreatedAt | timestamptz | |
 | LastLoginAt | timestamptz? | Updated on successful login |
+| Preferences | jsonb? | Language and color scheme; null until the user saves them |
 
 ### Forum
 
@@ -332,6 +333,7 @@ Base path `/api`; JSON with camelCase; errors use RFC 7807 `ProblemDetails`; lis
 | POST | `/auth/logout` | authenticated | Clear session cookie |
 | GET | `/auth/me` | authenticated | Current user profile |
 | POST | `/auth/change-password` | authenticated | Change own password |
+| PUT | `/auth/me/preferences` | authenticated | Save own language and color scheme |
 
 ### Users
 
@@ -441,7 +443,7 @@ Limits are enforced server-side: 25 MB per file, 10 attachments per parent. Task
 - Pinia stores (three, kept small):
   - `auth`: current user, bootstrap (`/auth/me`), login/logout, permission getters.
   - `forums`: forum list for the sidebar and pickers; refreshed after admin changes.
-  - `ui`: theme, sidebar state.
+  - `ui`: theme, sidebar state, language, and color scheme (saved per user when signed in).
 - Task list filters, search text, sort, and page live in the URL query string, not in a store. Views read the query, fetch their data, and re-fetch on query change. This gives shareable links and a working back button.
 - `api/` contains the Axios instance (sets `X-Requested-With`, redirects to login on 401) and typed endpoint modules.
 - Pinia getters derive UI permissions; the server remains authoritative.

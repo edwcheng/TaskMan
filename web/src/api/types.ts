@@ -2,11 +2,21 @@
 // enums serialized as PascalCase strings (see JsonStringEnumConverter in
 // TaskMan.Api/Program.cs).
 
+import type { Locale } from '../i18n'
+import type { ColorSchemeId } from '../theme'
+
 export type TaskItemStatus = 'Open' | 'InProgress' | 'Completed' | 'Closed' | 'OnHold'
 
 export type TaskPriority = 'Low' | 'Normal' | 'High' | 'Urgent'
 
 export type UserRole = 'User' | 'Admin'
+
+// Per-user display preferences (PLAN.md Phase 7); null until the user has
+// saved them, in which case the web app keeps its localStorage defaults.
+export interface UserPreferences {
+  locale: Locale
+  colorScheme: ColorSchemeId
+}
 
 export interface User {
   id: string
@@ -16,6 +26,7 @@ export interface User {
   isActive: boolean
   createdAt: string
   lastLoginAt: string | null
+  preferences: UserPreferences | null
 }
 
 export interface UserSummary {

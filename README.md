@@ -2,7 +2,7 @@
 
 Forum-style task management. Tasks live in forums, carry a Markdown body, attachments, an assignee, status, priority, tag, and due date, and are discussed through replies.
 
-**Current state:** Phase 6 core task UI. The API migrates PostgreSQL on startup, seeds the first administrator, assigns task numbers from a database sequence, and serves cookie-authenticated auth, user, forum, task, reply, and attachment endpoints. The Vue SPA ships the shell, login, task boards, task detail, and the Markdown editor; admin screens and profile arrive in Phase 7.
+**Current state:** Phase 7 admin and profile screens. The API migrates PostgreSQL on startup, seeds the first administrator, assigns task numbers from a database sequence, and serves cookie-authenticated auth, user, forum, task, reply, and attachment endpoints, including per-user display preferences. The Vue SPA ships the shell, login, task boards, task detail, Markdown editor, admin user/forum management, and the profile screen with password change and saved language/color-scheme preferences.
 
 The full design is in [PLAN.md](PLAN.md).
 
@@ -159,7 +159,7 @@ curl -b cookies.txt \
 
 The SPA in `web/` is Vue 3 + Vite + TypeScript with PrimeVue, Pinia, and Vue Router. During development it runs on `http://localhost:5173` and proxies `/api` and `/health` to the API, so session cookies stay same-origin.
 
-Current state (Phase 6 core task UI):
+Current state (Phase 7 admin and profile screens):
 
 - Login page (`/login`): the SPA calls `GET /api/auth/me` on startup to restore the session, signs in through `POST /api/auth/login`, and returns to the page that required sign-in (`?return=`, same-origin paths only). Failed logins show the server message inline; rate-limited logins (`429`) include the `Retry-After` wait.
 - App shell: top bar with global search, theme toggle, and user menu; collapsible forum sidebar; toast outlet.
@@ -170,7 +170,10 @@ Current state (Phase 6 core task UI):
 - Router guards: protected routes redirect to `/login?return=…`; admin routes bounce non-admins to the task list. The server remains the authority on permissions.
 - Theme: indigo primary on Aura's slate scheme; a top-bar color-scheme picker offers Slate, Cream, Mint, Lavender, and Rose — light surface tints with matching accent colors instead of plain white. The choice persists in `localStorage`, as does dark mode (`.p-dark` on `<html>`) and the sidebar state.
 - Multilingual: English, 繁體中文 (Traditional Chinese), and 简体中文 (Simplified Chinese) via vue-i18n; a top-bar language picker switches every UI string, date formatting, and PrimeVue component labels (month/day names, aria labels) live, with `<html lang>` and the choice persisted in `localStorage`.
-- Placeholders remain only for the admin screens and profile; Phase 7 replaces them.
+- Admin user management (`/admin/users`): paginated, filterable user list with create, edit (display name, role, active flag), deactivate, and password-reset dialogs; your own role and active flag are locked, and the API enforces the same rules.
+- Admin forum management (`/admin/forums`): create, rename, archive, and delete forums; deletion is only allowed while the forum holds no tasks (the API answers 409 otherwise).
+- Profile (`/profile`): account details, language and color-scheme controls, and password change. Preferences are saved to the account via `PUT /api/auth/me/preferences` and applied on every device you sign in from; `localStorage` remains the fallback for anonymous visitors, and a one-time prompt offers to import this device's settings on first sign-in.
+- No placeholder screens remain; every route renders a real view.
 
 | Route                                         | Guard                 |
 | --------------------------------------------- | --------------------- |
