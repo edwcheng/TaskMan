@@ -204,6 +204,69 @@ public sealed class UsersApiTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Admin_can_demote_another_admin_when_another_admin_exists()
+    {
+        using var admin = await ApiTestClient.AdminClientAsync(fixture.Factory);
+        var userName = ApiTestClient.UniqueUserName("demote");
+        var created = await ApiTestClient.CreateUserAsync(
+            admin,
+            userName,
+            role: "Admin");
+
+        using var demoted = await ApiTestClient.LoginClientAsync(
+            fixture.Factory,
+            userName,
+            ApiTestClient.UserPassword);
+
+        var update = await admin.PutAsJsonAsync(
+            $"/api/users/{created.Id}",
+            new
+            {
+                displayName = created.DisplayName,
+                role = "User",
+                isActive = true,
+            });
+
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        var updated = await update.Content.ReadFromJsonAsync<UserPayload>();
+        Assert.NotNull(updated);
+        Assert.Equal("User", updated!.Role);
+        Assert.True(updated.IsActive);
+
+        // The role change bumps the security stamp and kills the session.
+        var me = await demoted.GetAsync("/api/auth/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_can_deactivate_another_admin_when_another_admin_exists()
+    {
+        using var admin = await ApiTestClient.AdminClientAsync(fixture.Factory);
+        var userName = ApiTestClient.UniqueUserName("deactadmin");
+        var created = await ApiTestClient.CreateUserAsync(
+            admin,
+            userName,
+            role: "Admin");
+
+        var delete = await admin.DeleteAsync($"/api/users/{created.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+
+        var fetched = await admin.GetFromJsonAsync<UserPayload>(
+            $"/api/users/{created.Id}");
+        Assert.NotNull(fetched);
+        Assert.Equal("Admin", fetched!.Role);
+        Assert.False(fetched.IsActive);
+
+        using var loginAgain = ApiTestClient.Create(fixture.Factory);
+        var login = await ApiTestClient.LoginAsync(
+            loginAgain,
+            userName,
+            ApiTestClient.UserPassword);
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [Fact]
     public async Task Reset_password_invalidates_sessions_and_allows_the_new_password()
     {
         using var admin = await ApiTestClient.AdminClientAsync(fixture.Factory);

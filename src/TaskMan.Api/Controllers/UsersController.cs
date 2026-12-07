@@ -307,16 +307,16 @@ public sealed class UsersController(
         bool newIsActive,
         CancellationToken cancellationToken)
     {
-        if (user.Role != UserRole.Admin
-            || !user.IsActive
-            || (newRole == UserRole.Admin && newIsActive))
-        {
-            return false;
-        }
-
-        return !await db.Users.AnyAsync(
+        var hasOtherActiveAdmin = await db.Users.AnyAsync(
             x => x.Id != user.Id && x.Role == UserRole.Admin && x.IsActive,
             cancellationToken);
+
+        return UserRules.IsLastActiveAdmin(
+            user.Role,
+            user.IsActive,
+            newRole,
+            newIsActive,
+            hasOtherActiveAdmin);
     }
 
     private ActionResult InvalidField(string field, string message) =>

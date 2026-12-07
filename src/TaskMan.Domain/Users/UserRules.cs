@@ -1,3 +1,5 @@
+using TaskMan.Domain.Enums;
+
 namespace TaskMan.Domain.Users;
 
 public static class UserRules
@@ -54,6 +56,22 @@ public static class UserRules
 
         return null;
     }
+
+    /// <summary>
+    /// Determines whether applying the proposed role/active change to the target
+    /// user would leave the system with no active administrator. The caller
+    /// supplies whether any other active administrator exists.
+    /// </summary>
+    public static bool IsLastActiveAdmin(
+        UserRole targetRole,
+        bool targetIsActive,
+        UserRole newRole,
+        bool newIsActive,
+        bool hasOtherActiveAdmin) =>
+        targetRole == UserRole.Admin
+        && targetIsActive
+        && (newRole != UserRole.Admin || !newIsActive)
+        && !hasOtherActiveAdmin;
 
     private static bool IsValidUserNameCharacter(char character) =>
         char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-';

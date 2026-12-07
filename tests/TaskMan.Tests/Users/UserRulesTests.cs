@@ -1,3 +1,4 @@
+using TaskMan.Domain.Enums;
 using TaskMan.Domain.Users;
 
 namespace TaskMan.Tests.Users;
@@ -73,5 +74,34 @@ public sealed class UserRulesTests
     public void Usernames_normalize_by_trimming_and_upper_casing()
     {
         Assert.Equal("FIRST.LAST", UserRules.NormalizeUserName("  first.last  "));
+    }
+
+    [Theory]
+    // Demoting or deactivating the only active admin is blocked.
+    [InlineData(UserRole.Admin, true, UserRole.User, true, false, true)]
+    [InlineData(UserRole.Admin, true, UserRole.Admin, false, false, true)]
+    // Any other change, or the presence of another active admin, is allowed.
+    [InlineData(UserRole.Admin, true, UserRole.User, true, true, false)]
+    [InlineData(UserRole.Admin, true, UserRole.Admin, false, true, false)]
+    [InlineData(UserRole.Admin, true, UserRole.Admin, true, true, false)]
+    [InlineData(UserRole.User, true, UserRole.User, true, false, false)]
+    [InlineData(UserRole.User, true, UserRole.Admin, true, false, false)]
+    [InlineData(UserRole.Admin, false, UserRole.User, true, false, false)]
+    public void Last_active_admin_check_only_blocks_removing_the_only_admin(
+        UserRole targetRole,
+        bool targetIsActive,
+        UserRole newRole,
+        bool newIsActive,
+        bool hasOtherActiveAdmin,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            UserRules.IsLastActiveAdmin(
+                targetRole,
+                targetIsActive,
+                newRole,
+                newIsActive,
+                hasOtherActiveAdmin));
     }
 }
