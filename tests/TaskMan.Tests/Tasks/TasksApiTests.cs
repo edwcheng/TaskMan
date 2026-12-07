@@ -333,6 +333,47 @@ public sealed class TasksApiTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task List_filters_by_author_id_or_me()
+    {
+        using var admin = await ApiTestClient.AdminClientAsync(fixture.Factory);
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var forum = await ApiTestClient.CreateForumAsync(admin, $"Author {suffix}");
+
+        var adminTask = await ApiTestClient.CreateTaskAsync(
+            admin,
+            forum.Id,
+            $"Admin task {suffix}");
+
+        var memberName = ApiTestClient.UniqueUserName("authoruser");
+        var member = await ApiTestClient.CreateUserAsync(admin, memberName);
+
+        using var memberClient = await ApiTestClient.LoginClientAsync(
+            fixture.Factory,
+            memberName,
+            ApiTestClient.UserPassword);
+
+        var memberTask = await ApiTestClient.CreateTaskAsync(
+            memberClient,
+            forum.Id,
+            $"Member task {suffix}");
+
+        var byId = await admin.GetFromJsonAsync<PagedPayload<TaskListItemPayload>>(
+            $"/api/tasks?authorId={member.Id}&pageSize=100");
+        Assert.NotNull(byId);
+        Assert.Equal(1, byId!.TotalCount);
+        Assert.Equal(memberTask.Id, byId.Items[0].Id);
+
+        var byMe = await memberClient.GetFromJsonAsync<PagedPayload<TaskListItemPayload>>(
+            "/api/tasks?authorId=me&pageSize=100");
+        Assert.NotNull(byMe);
+        Assert.Equal(1, byMe!.TotalCount);
+        Assert.Equal(memberTask.Id, byMe.Items[0].Id);
+
+        var invalid = await admin.GetAsync("/api/tasks?authorId=not-a-guid");
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
     public async Task Permissions_follow_the_matrix()
     {
         using var admin = await ApiTestClient.AdminClientAsync(fixture.Factory);

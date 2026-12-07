@@ -2,7 +2,7 @@
 
 Forum-style task management. Tasks live in forums, carry a Markdown body, attachments, an assignee, status, priority, tag, and due date, and are discussed through replies.
 
-**Current state:** Phase 4 replies and attachments. The API migrates PostgreSQL on startup, seeds the first administrator, assigns task numbers from a database sequence, and serves cookie-authenticated auth, user, forum, task, reply, and attachment endpoints. The Vue SPA arrives in Phase 5.
+**Current state:** Phase 6 core task UI. The API migrates PostgreSQL on startup, seeds the first administrator, assigns task numbers from a database sequence, and serves cookie-authenticated auth, user, forum, task, reply, and attachment endpoints. The Vue SPA ships the shell, login, task boards, task detail, and the Markdown editor; admin screens and profile arrive in Phase 7.
 
 The full design is in [PLAN.md](PLAN.md).
 
@@ -10,7 +10,7 @@ The full design is in [PLAN.md](PLAN.md).
 
 - .NET 10 / ASP.NET Core controllers
 - Entity Framework Core 10 with PostgreSQL 17 and Npgsql
-- Vue 3 + TypeScript + Vite (PrimeVue and Pinia in Phase 5)
+- Vue 3 + TypeScript + Vite (PrimeVue, Pinia, Vue Router)
 - Nginx + Docker Compose
 
 ## Prerequisites
@@ -75,19 +75,19 @@ curl -c cookies.txt \
 curl -b cookies.txt http://localhost:5000/api/auth/me
 ```
 
-| Endpoint | Access | Purpose |
-|---|---|---|
-| `POST /api/auth/login` | anonymous | Start a session |
-| `POST /api/auth/logout` | authenticated | End the session |
-| `GET /api/auth/me` | authenticated | Current profile |
-| `POST /api/auth/change-password` | authenticated | Change own password |
-| `GET /api/users` | admin | Search/filter/paginate users |
-| `POST /api/users` | admin | Create a user |
-| `GET /api/users/{id}` | admin | Get a user |
-| `PUT /api/users/{id}` | admin | Update display name, role, active flag |
-| `DELETE /api/users/{id}` | admin | Deactivate a user |
-| `POST /api/users/{id}/reset-password` | admin | Reset a password |
-| `GET /api/users/assignable` | authenticated | Active users for assignment |
+| Endpoint                              | Access        | Purpose                                |
+| ------------------------------------- | ------------- | -------------------------------------- |
+| `POST /api/auth/login`                | anonymous     | Start a session                        |
+| `POST /api/auth/logout`               | authenticated | End the session                        |
+| `GET /api/auth/me`                    | authenticated | Current profile                        |
+| `POST /api/auth/change-password`      | authenticated | Change own password                    |
+| `GET /api/users`                      | admin         | Search/filter/paginate users           |
+| `POST /api/users`                     | admin         | Create a user                          |
+| `GET /api/users/{id}`                 | admin         | Get a user                             |
+| `PUT /api/users/{id}`                 | admin         | Update display name, role, active flag |
+| `DELETE /api/users/{id}`              | admin         | Deactivate a user                      |
+| `POST /api/users/{id}/reset-password` | admin         | Reset a password                       |
+| `GET /api/users/assignable`           | authenticated | Active users for assignment            |
 
 Administrators cannot demote or deactivate themselves, and at least one active administrator must remain. Password rules are 8–128 characters; usernames are 3–32 characters from `[A-Za-z0-9._-]`. Deleting a user deactivates the account rather than removing its history.
 
@@ -97,20 +97,20 @@ Forums are ordered boards that contain tasks. Administrators create and edit for
 
 Task permissions follow the API matrix: authors and administrators can edit or delete a task; the author, assignee, or an administrator can change only its status. Assignment changes are part of a full edit and must target an active user. Task numbers come from a database sequence and are displayed as `T-{Number}`.
 
-| Endpoint | Access | Purpose |
-|---|---|---|
-| `GET /api/forums` | authenticated | Ordered forums with task counts; pass `includeArchived=false` to hide archived |
-| `GET /api/forums/{idOrSlug}` | authenticated | Forum detail |
-| `POST /api/forums` | admin | Create a forum |
-| `PUT /api/forums/{id}` | admin | Update name, slug, description, order, archive flag |
-| `DELETE /api/forums/{id}` | admin | Delete an empty forum |
-| `GET /api/tasks` | authenticated | Global task list |
-| `GET /api/forums/{forumId}/tasks` | authenticated | Forum-scoped task list |
-| `POST /api/tasks` | authenticated | Create a task |
-| `GET /api/tasks/{id}` | authenticated | Task detail with attachment metadata |
-| `PUT /api/tasks/{id}` | author/admin | Full task update, including forum moves |
-| `PATCH /api/tasks/{id}/status` | author/assignee/admin | Status-only update |
-| `DELETE /api/tasks/{id}` | author/admin | Delete a task, its replies, and their attachment files |
+| Endpoint                          | Access                | Purpose                                                                        |
+| --------------------------------- | --------------------- | ------------------------------------------------------------------------------ |
+| `GET /api/forums`                 | authenticated         | Ordered forums with task counts; pass `includeArchived=false` to hide archived |
+| `GET /api/forums/{idOrSlug}`      | authenticated         | Forum detail                                                                   |
+| `POST /api/forums`                | admin                 | Create a forum                                                                 |
+| `PUT /api/forums/{id}`            | admin                 | Update name, slug, description, order, archive flag                            |
+| `DELETE /api/forums/{id}`         | admin                 | Delete an empty forum                                                          |
+| `GET /api/tasks`                  | authenticated         | Global task list                                                               |
+| `GET /api/forums/{forumId}/tasks` | authenticated         | Forum-scoped task list                                                         |
+| `POST /api/tasks`                 | authenticated         | Create a task                                                                  |
+| `GET /api/tasks/{id}`             | authenticated         | Task detail with attachment metadata                                           |
+| `PUT /api/tasks/{id}`             | author/admin          | Full task update, including forum moves                                        |
+| `PATCH /api/tasks/{id}/status`    | author/assignee/admin | Status-only update                                                             |
+| `DELETE /api/tasks/{id}`          | author/admin          | Delete a task, its replies, and their attachment files                         |
 
 List filters are `status` and `priority` (repeatable), `assigneeId` (a user ID or `me`), `tag`, `q` (case-insensitive title/body/tag search), `dueBefore`, `dueAfter`, and `overdue`. Pagination uses `page` and `pageSize` (default 25, maximum 100). Sort with `sort=activity` (default), `created`, `due`, or `priority`.
 
@@ -132,16 +132,16 @@ Replies are flat, chronological discussions on a task. Any authenticated user ca
 
 Attachments are stored on disk with their metadata in the database. Any authenticated user may upload to any task or reply, up to 25 MB per file and 10 attachments per task or reply. Deleting an attachment is limited to the uploader, the author of the parent task or reply, or an administrator. Deleting a task or reply removes its attachment rows and files.
 
-| Endpoint | Access | Purpose |
-|---|---|---|
-| `GET /api/tasks/{taskId}/replies` | authenticated | Paged replies, chronological (50 per page) |
-| `POST /api/tasks/{taskId}/replies` | authenticated | Create a reply; updates task activity |
-| `PUT /api/replies/{id}` | reply author/admin | Edit the reply body |
-| `DELETE /api/replies/{id}` | reply author/admin | Delete a reply and its attachments |
-| `POST /api/tasks/{taskId}/attachments` | authenticated | Upload one file (multipart) |
-| `POST /api/replies/{replyId}/attachments` | authenticated | Upload one file (multipart) |
-| `GET /api/attachments/{id}` | authenticated | Stream the file from disk; add `?inline=1` for raster images |
-| `DELETE /api/attachments/{id}` | uploader/parent author/admin | Delete the row and the file |
+| Endpoint                                  | Access                       | Purpose                                                      |
+| ----------------------------------------- | ---------------------------- | ------------------------------------------------------------ |
+| `GET /api/tasks/{taskId}/replies`         | authenticated                | Paged replies, chronological (50 per page)                   |
+| `POST /api/tasks/{taskId}/replies`        | authenticated                | Create a reply; updates task activity                        |
+| `PUT /api/replies/{id}`                   | reply author/admin           | Edit the reply body                                          |
+| `DELETE /api/replies/{id}`                | reply author/admin           | Delete a reply and its attachments                           |
+| `POST /api/tasks/{taskId}/attachments`    | authenticated                | Upload one file (multipart)                                  |
+| `POST /api/replies/{replyId}/attachments` | authenticated                | Upload one file (multipart)                                  |
+| `GET /api/attachments/{id}`               | authenticated                | Stream the file from disk; add `?inline=1` for raster images |
+| `DELETE /api/attachments/{id}`            | uploader/parent author/admin | Delete the row and the file                                  |
 
 Downloads are served with `Content-Disposition: attachment` (or `inline` when inline serving applies), `X-Content-Type-Options: nosniff`, and an RFC 5987-encoded filename. Inline serving is limited to PNG, JPEG, GIF, and WebP, and the file extension must match the stored content type.
 
@@ -159,22 +159,27 @@ curl -b cookies.txt \
 
 The SPA in `web/` is Vue 3 + Vite + TypeScript with PrimeVue, Pinia, and Vue Router. During development it runs on `http://localhost:5173` and proxies `/api` and `/health` to the API, so session cookies stay same-origin.
 
-Current state (Phase 5 foundation):
+Current state (Phase 6 core task UI):
 
 - Login page (`/login`): the SPA calls `GET /api/auth/me` on startup to restore the session, signs in through `POST /api/auth/login`, and returns to the page that required sign-in (`?return=`, same-origin paths only). Failed logins show the server message inline; rate-limited logins (`429`) include the `Retry-After` wait.
 - App shell: top bar with global search, theme toggle, and user menu; collapsible forum sidebar; toast outlet.
+- Task boards (`/tasks`, `/forums/:slug`, `/my-tasks`): URL-driven filters (status, priority, assignee, tag, search, due range, overdue) with pagination and sorting; "my tasks" has assigned/authored tabs; the table collapses to cards on narrow screens.
+- Task detail (`/tasks/:id`): Markdown body, metadata sidebar with inline status change, attachments (upload/delete), and the reply thread (create/edit/delete, attachments per reply).
+- Task create/edit (`/tasks/new`, `/tasks/:id/edit`): full-record form with a Markdown editor (Write/Preview tabs, toolbar, sanitization) and attachment management; per-field validation errors are surfaced from problem+json.
+- Markdown rendering: markdown-it (raw HTML disabled) + highlight.js + DOMPurify; external links open in a new tab with `rel="noopener noreferrer"`.
 - Router guards: protected routes redirect to `/login?return=…`; admin routes bounce non-admins to the task list. The server remains the authority on permissions.
-- Theme: indigo primary on Aura's slate scheme; dark mode toggles `.p-dark` on `<html>` and persists in `localStorage`, as does the sidebar state.
-- Placeholder screens keep navigation functional for tasks, forums, my tasks, task detail/edit, admin screens, and profile; Phases 6–7 replace them with the real boards, editor, and admin UI.
+- Theme: indigo primary on Aura's slate scheme; a top-bar color-scheme picker offers Slate, Cream, Mint, Lavender, and Rose — light surface tints with matching accent colors instead of plain white. The choice persists in `localStorage`, as does dark mode (`.p-dark` on `<html>`) and the sidebar state.
+- Multilingual: English, 繁體中文 (Traditional Chinese), and 简体中文 (Simplified Chinese) via vue-i18n; a top-bar language picker switches every UI string, date formatting, and PrimeVue component labels (month/day names, aria labels) live, with `<html lang>` and the choice persisted in `localStorage`.
+- Placeholders remain only for the admin screens and profile; Phase 7 replaces them.
 
-| Route | Guard |
-|---|---|
-| `/login` | anonymous |
-| `/` | redirects to `/tasks` |
-| `/tasks`, `/forums/:slug`, `/my-tasks` | authenticated |
-| `/tasks/new`, `/tasks/:id`, `/tasks/:id/edit` | authenticated |
-| `/admin/users`, `/admin/forums` | admin |
-| `/profile` | authenticated |
+| Route                                         | Guard                 |
+| --------------------------------------------- | --------------------- |
+| `/login`                                      | anonymous             |
+| `/`                                           | redirects to `/tasks` |
+| `/tasks`, `/forums/:slug`, `/my-tasks`        | authenticated         |
+| `/tasks/new`, `/tasks/:id`, `/tasks/:id/edit` | authenticated         |
+| `/admin/users`, `/admin/forums`               | admin                 |
+| `/profile`                                    | authenticated         |
 
 ## Database and migrations
 

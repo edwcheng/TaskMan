@@ -1,75 +1,54 @@
-import { createApp, defineComponent } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
-import PrimeVue from 'primevue/config'
-import Button from 'primevue/button'
-import { taskmanPreset } from './theme'
+import { describe, expect, it } from 'vitest'
+import { applyColorScheme, colorSchemes, type ColorSchemeId } from './theme'
 
-function collectStyles(): string {
-  return Array.from(document.querySelectorAll('style'))
-    .map((style) => style.textContent ?? '')
-    .join('\n')
-}
+const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950']
 
-async function waitForStyle(
-  predicate: (css: string) => boolean,
-  timeoutMs = 3000
-): Promise<string> {
-  const start = Date.now()
+describe('colorSchemes', () => {
+  it('offers several schemes with unique ids and labels', () => {
+    expect(colorSchemes.length).toBeGreaterThanOrEqual(4)
 
-  while (Date.now() - start < timeoutMs) {
-    const css = collectStyles()
+    const ids = colorSchemes.map((scheme) => scheme.id)
+    const labels = colorSchemes.map((scheme) => scheme.label)
 
-    if (predicate(css)) return css
-
-    await new Promise((resolve) => setTimeout(resolve, 50))
-  }
-
-  throw new Error('Theme styles were not injected within the timeout')
-}
-
-function mountThemedApp() {
-  const app = createApp(
-    defineComponent({
-      // Aliased to avoid registering PrimeVue's single-word Button name.
-      components: { PrimeButton: Button },
-      template: '<PrimeButton label="ok" />',
-    })
-  )
-
-  app.use(PrimeVue, {
-    theme: {
-      preset: taskmanPreset,
-      options: { darkModeSelector: '.p-dark' },
-    },
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(new Set(labels).size).toBe(labels.length)
   })
 
-  const el = document.createElement('div')
-  document.body.appendChild(el)
-  app.mount(el)
+  it('defines a complete primary ramp referencing a primitive palette', () => {
+    for (const scheme of colorSchemes) {
+      const primary = scheme.overrides.semantic.primary
 
-  return app
-}
+      expect(Object.keys(primary).sort()).toEqual([...SHADES].sort())
 
-afterEach(() => {
-  document.body.innerHTML = ''
-})
-
-describe('taskmanPreset', () => {
-  it('applies the indigo primary palette', async () => {
-    const app = mountThemedApp()
-
-    const css = await waitForStyle((value) => value.includes('#4f46e5'))
-
-    expect(css).toContain('#4f46e5')
-    app.unmount()
+      for (const value of Object.values(primary)) {
+        expect(value).toMatch(/^\{[a-z]+\.\d+\}$/)
+      }
+    }
   })
 
-  it('scopes dark mode to the .p-dark selector', async () => {
-    const app = mountThemedApp()
+  it('defines a complete light surface ramp of valid hex colors', () => {
+    for (const scheme of colorSchemes) {
+      const surface = scheme.overrides.semantic.colorScheme.light.surface
 
-    const css = await waitForStyle((value) => value.includes('.p-dark'))
+      // surface.0 is the page/card background; 50–950 complete the ramp.
+      expect(Object.keys(surface)).toContain('0')
+      expect(Object.keys(surface)).toHaveLength(12)
 
-    expect(css).toContain('.p-dark')
-    app.unmount()
+      for (const value of Object.values(surface)) {
+        expect(value).toMatch(/^#[0-9a-f]{6}$/i)
+      }
+    }
+  })
+
+  it('includes light background tints instead of plain white', () => {
+    const tinted = colorSchemes.filter(
+      (scheme) => scheme.swatch.surface.toLowerCase() !== '#ffffff'
+    )
+
+    expect(tinted.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('ignores unknown scheme ids', () => {
+    expect(() => applyColorScheme('not-a-scheme' as ColorSchemeId)).not.toThrow()
   })
 })

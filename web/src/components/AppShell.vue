@@ -1,21 +1,32 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
 import ConfirmDialog from 'primevue/confirmdialog'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Toast from 'primevue/toast'
 import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
+import { locales, type Locale } from '../i18n'
+import { colorSchemes, type ColorSchemeId } from '../theme'
 import ForumSidebar from './ForumSidebar.vue'
 
 const auth = useAuthStore()
 const ui = useUiStore()
 const router = useRouter()
+const { t } = useI18n()
 
 const search = ref('')
+const userMenuRef = ref<InstanceType<typeof Menu> | null>(null)
+
+const schemeOpen = ref(false)
+const languageOpen = ref(false)
+const pickerRef = ref<HTMLElement | null>(null)
 
 const initials = computed(() => {
   const name = auth.user?.displayName ?? auth.user?.userName ?? '?'
@@ -28,26 +39,26 @@ const initials = computed(() => {
     .toUpperCase()
 })
 
-const userMenu = computed(() => [
+const userMenuItems = computed(() => [
   {
     items: [
-      { label: 'Profile', icon: 'pi pi-user', command: () => router.push('/profile') },
+      { label: t('shell.profile'), icon: 'pi pi-user', command: () => router.push('/profile') },
       ...(auth.isAdmin
         ? [
             {
-              label: 'User management',
+              label: t('shell.userManagement'),
               icon: 'pi pi-users',
               command: () => router.push('/admin/users'),
             },
             {
-              label: 'Forum management',
+              label: t('shell.forumManagement'),
               icon: 'pi pi-inbox',
               command: () => router.push('/admin/forums'),
             },
           ]
         : []),
       { separator: true },
-      { label: 'Sign out', icon: 'pi pi-sign-out', command: signOut },
+      { label: t('shell.signOut'), icon: 'pi pi-sign-out', command: signOut },
     ],
   },
 ])
@@ -62,6 +73,45 @@ function submitSearch() {
 
   router.push(q ? { path: '/tasks', query: { q } } : { path: '/tasks' })
 }
+
+function selectScheme(id: ColorSchemeId) {
+  ui.setScheme(id)
+  schemeOpen.value = false
+}
+
+function selectLocale(value: Locale) {
+  ui.setLocale(value)
+  languageOpen.value = false
+}
+
+function onDocumentClick(event: MouseEvent) {
+  if (pickerRef.value && !pickerRef.value.contains(event.target as Node)) {
+    schemeOpen.value = false
+    languageOpen.value = false
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    schemeOpen.value = false
+    languageOpen.value = false
+  }
+}
+
+watch([schemeOpen, languageOpen], ([scheme, language]) => {
+  if (scheme || language) {
+    document.addEventListener('click', onDocumentClick)
+    document.addEventListener('keydown', onKeydown)
+  } else {
+    document.removeEventListener('click', onDocumentClick)
+    document.removeEventListener('keydown', onKeydown)
+  }
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <template>
@@ -73,36 +123,135 @@ function submitSearch() {
         severity="secondary"
         text
         rounded
-        aria-label="Toggle navigation"
+        :aria-label="t('shell.toggleNavigation')"
         @click="ui.toggleSidebar()"
       />
 
       <router-link class="brand" to="/tasks">TaskMan</router-link>
 
       <form class="topbar-search" role="search" @submit.prevent="submitSearch">
-        <InputText v-model="search" placeholder="Search tasks…" aria-label="Search tasks" />
+        <IconField>
+          <InputIcon class="pi pi-search" />
+          <InputText
+            v-model="search"
+            :placeholder="t('shell.searchPlaceholder')"
+            :aria-label="t('shell.searchAria')"
+          />
+        </IconField>
       </form>
 
-      <div class="topbar-actions">
+      <div ref="pickerRef" class="topbar-pickers">
+        <div class="scheme-picker">
+          <Button
+            class="scheme-trigger"
+            icon="pi pi-palette"
+            severity="secondary"
+            text
+            rounded
+            :aria-label="t('shell.colorScheme')"
+            :aria-expanded="schemeOpen"
+            @click="schemeOpen = !schemeOpen"
+          />
+
+          <div
+            v-if="schemeOpen"
+            class="scheme-panel"
+            role="menu"
+            :aria-label="t('shell.schemesAria')"
+          >
+            <p class="scheme-panel-title">{{ t('shell.colorScheme') }}</p>
+
+            <button
+              v-for="scheme in colorSchemes"
+              :key="scheme.id"
+              type="button"
+              class="scheme-option"
+              :class="{ active: ui.scheme === scheme.id }"
+              role="menuitemradio"
+              :aria-checked="ui.scheme === scheme.id"
+              @click="selectScheme(scheme.id)"
+            >
+              <span class="scheme-swatch" :style="{ backgroundColor: scheme.swatch.surface }">
+                <span
+                  class="scheme-swatch-dot"
+                  :style="{ backgroundColor: scheme.swatch.primary }"
+                />
+              </span>
+              <span class="scheme-option-name">{{ scheme.label }}</span>
+              <i
+                v-if="ui.scheme === scheme.id"
+                class="pi pi-check scheme-option-check"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        </div>
+
+        <div class="language-picker">
+          <Button
+            class="language-trigger"
+            icon="pi pi-globe"
+            severity="secondary"
+            text
+            rounded
+            :aria-label="t('shell.language')"
+            :aria-expanded="languageOpen"
+            @click="languageOpen = !languageOpen"
+          />
+
+          <div
+            v-if="languageOpen"
+            class="language-panel"
+            role="menu"
+            :aria-label="t('shell.languagesAria')"
+          >
+            <p class="scheme-panel-title">{{ t('shell.language') }}</p>
+
+            <button
+              v-for="option in locales"
+              :key="option.value"
+              type="button"
+              class="language-option"
+              :class="{ active: ui.locale === option.value }"
+              role="menuitemradio"
+              :aria-checked="ui.locale === option.value"
+              @click="selectLocale(option.value)"
+            >
+              <span class="language-option-name">{{ option.label }}</span>
+              <i
+                v-if="ui.locale === option.value"
+                class="pi pi-check language-option-check"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        </div>
+
         <Button
           class="theme-toggle"
           :icon="ui.isDark ? 'pi pi-sun' : 'pi pi-moon'"
           severity="secondary"
           text
           rounded
-          :aria-label="`Switch to ${ui.isDark ? 'light' : 'dark'} theme`"
+          :aria-label="ui.isDark ? t('shell.switchToLight') : t('shell.switchToDark')"
           @click="ui.toggleTheme()"
         />
 
-        <Menu class="user-menu" :model="userMenu">
-          <template #start>
-            <span class="user-menu-start">
-              <Avatar :label="initials" shape="circle" />
-              <span class="user-menu-name">{{ auth.user?.displayName }}</span>
-            </span>
-          </template>
-        </Menu>
+        <Button
+          class="user-menu-trigger"
+          text
+          severity="secondary"
+          rounded
+          :aria-label="t('shell.accountMenu', { name: auth.user?.displayName ?? 'user' })"
+          @click="userMenuRef?.toggle($event)"
+        >
+          <Avatar :label="initials" shape="circle" class="user-menu-avatar" />
+          <span class="user-menu-name">{{ auth.user?.displayName }}</span>
+          <i class="pi pi-chevron-down user-menu-chevron" aria-hidden="true" />
+        </Button>
       </div>
+
+      <Menu ref="userMenuRef" :model="userMenuItems" popup class="user-menu-popup" />
     </header>
 
     <div class="shell-body">

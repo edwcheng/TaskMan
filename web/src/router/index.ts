@@ -1,19 +1,23 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import i18n from '../i18n'
 import AppShell from '../components/AppShell.vue'
 import { useAuthStore } from '../stores/auth'
 import { safeReturnTo } from '../utils/returnUrl'
 import LoginView from '../views/LoginView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
 import PlaceholderView from '../views/PlaceholderView.vue'
+import TaskDetailView from '../views/TaskDetailView.vue'
+import TaskFormView from '../views/TaskFormView.vue'
+import TaskListView from '../views/TaskListView.vue'
 
-// Phase 5 ships the shell, guards, and login; the placeholder views keep
-// navigation functional until Phases 6–7 replace them with real screens.
+// Phase 6 ships the task screens; Phase 7 replaces the remaining placeholders
+// (admin screens and profile) with real ones. Meta titles are i18n keys.
 const routes: RouteRecordRaw[] = [
   {
     path: '/login',
     name: 'login',
     component: LoginView,
-    meta: { public: true, title: 'Sign in' },
+    meta: { public: true, title: 'login.title' },
   },
   {
     path: '/',
@@ -23,65 +27,59 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'tasks',
         name: 'tasks',
-        component: PlaceholderView,
-        props: { title: 'Tasks' },
-        meta: { title: 'Tasks' },
+        component: TaskListView,
+        meta: { title: 'taskList.allTasks' },
       },
       {
         path: 'forums/:slug',
         name: 'forum-tasks',
-        component: PlaceholderView,
-        props: { title: 'Forum tasks' },
-        meta: { title: 'Forum' },
+        component: TaskListView,
+        meta: { title: 'taskList.forum' },
       },
       {
         path: 'my-tasks',
         name: 'my-tasks',
-        component: PlaceholderView,
-        props: { title: 'My tasks' },
-        meta: { title: 'My tasks' },
+        component: TaskListView,
+        meta: { title: 'taskList.myTasks' },
       },
       {
         path: 'tasks/new',
         name: 'new-task',
-        component: PlaceholderView,
-        props: { title: 'New task' },
-        meta: { title: 'New task' },
+        component: TaskFormView,
+        meta: { title: 'taskForm.newTask' },
       },
       {
         path: 'tasks/:id',
         name: 'task-detail',
-        component: PlaceholderView,
-        props: { title: 'Task' },
-        meta: { title: 'Task' },
+        component: TaskDetailView,
+        meta: { title: 'taskList.task' },
       },
       {
         path: 'tasks/:id/edit',
         name: 'task-edit',
-        component: PlaceholderView,
-        props: { title: 'Edit task' },
-        meta: { title: 'Edit task' },
+        component: TaskFormView,
+        meta: { title: 'taskForm.editTask' },
       },
       {
         path: 'admin/users',
         name: 'admin-users',
         component: PlaceholderView,
-        props: { title: 'User management' },
-        meta: { title: 'User management', admin: true },
+        props: { title: 'shell.userManagement' },
+        meta: { title: 'shell.userManagement', admin: true },
       },
       {
         path: 'admin/forums',
         name: 'admin-forums',
         component: PlaceholderView,
-        props: { title: 'Forum management' },
-        meta: { title: 'Forum management', admin: true },
+        props: { title: 'shell.forumManagement' },
+        meta: { title: 'shell.forumManagement', admin: true },
       },
       {
         path: 'profile',
         name: 'profile',
         component: PlaceholderView,
-        props: { title: 'Profile' },
-        meta: { title: 'Profile' },
+        props: { title: 'shell.profile' },
+        meta: { title: 'shell.profile' },
       },
     ],
   },
@@ -89,7 +87,7 @@ const routes: RouteRecordRaw[] = [
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: NotFoundView,
-    meta: { title: 'Not found' },
+    meta: { title: 'notFound.title' },
   },
 ]
 
@@ -127,7 +125,11 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${String(to.meta.title)} · TaskMan` : 'TaskMan'
+  // Outside a component setup, use the i18n instance directly.
+  const { t } = i18n.global
+  const title = to.meta.title ? `${t(String(to.meta.title))} · TaskMan` : 'TaskMan'
+
+  document.title = title
 })
 
 export default router

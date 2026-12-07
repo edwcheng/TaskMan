@@ -362,6 +362,25 @@ public sealed class TasksController(
             tasks = tasks.Where(x => x.AssigneeId == assigneeId);
         }
 
+        if (!string.IsNullOrWhiteSpace(query.AuthorId))
+        {
+            var authorValue = query.AuthorId.Trim();
+            Guid authorId;
+
+            if (string.Equals(authorValue, "me", StringComparison.OrdinalIgnoreCase))
+            {
+                authorId = User.GetUserId();
+            }
+            else if (!Guid.TryParse(authorValue, out authorId))
+            {
+                return InvalidField(
+                    "authorId",
+                    "Author filter must be a user ID or 'me'.");
+            }
+
+            tasks = tasks.Where(x => x.AuthorId == authorId);
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Tag))
         {
             // Tags are stored lower-cased (see TaskRules.NormalizeTag), so a simple

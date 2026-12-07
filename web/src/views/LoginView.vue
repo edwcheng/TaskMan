@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { AxiosError } from 'axios'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
@@ -13,6 +14,7 @@ import { safeReturnTo } from '../utils/returnUrl'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const { t } = useI18n()
 
 const userName = ref('')
 const password = ref('')
@@ -33,11 +35,9 @@ async function submit() {
   } catch (err) {
     if (err instanceof AxiosError && err.response?.status === 429) {
       const wait = retryAfterSeconds(err)
-      error.value = wait
-        ? `Too many sign-in attempts. Try again in ${wait} seconds.`
-        : 'Too many sign-in attempts. Try again shortly.'
+      error.value = wait ? t('login.tooMany429', { wait }) : t('login.tooMany429NoWait')
     } else {
-      error.value = problemMessage(err, 'Sign in failed. Please try again.')
+      error.value = problemMessage(err, t('login.failed'))
     }
   } finally {
     busy.value = false
@@ -49,15 +49,15 @@ async function submit() {
   <div class="login-page">
     <form class="login-card" @submit.prevent="submit">
       <p class="login-eyebrow">TaskMan</p>
-      <h1 class="login-title">Sign in</h1>
-      <p class="login-lede">Use your account to manage tasks and forums.</p>
+      <h1 class="login-title">{{ t('login.title') }}</h1>
+      <p class="login-lede">{{ t('login.lede') }}</p>
 
       <Message v-if="error" severity="error" class="login-error" :show-icon="false">{{
         error
       }}</Message>
 
       <div class="login-field">
-        <label for="login-username">Username</label>
+        <label for="login-username">{{ t('login.username') }}</label>
         <InputText
           id="login-username"
           v-model="userName"
@@ -68,7 +68,7 @@ async function submit() {
       </div>
 
       <div class="login-field">
-        <label for="login-password">Password</label>
+        <label for="login-password">{{ t('login.password') }}</label>
         <Password
           v-model="password"
           :feedback="false"
@@ -80,7 +80,7 @@ async function submit() {
         />
       </div>
 
-      <Button type="submit" label="Sign in" :loading="busy" class="login-submit" />
+      <Button type="submit" :label="t('login.submit')" :loading="busy" class="login-submit" />
     </form>
   </div>
 </template>

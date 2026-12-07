@@ -2,7 +2,7 @@
 
 **Status:** Approved (v2.1)  
 **Date:** 19 November 2026  
-**Delivery status:** Phase 0 complete · Phase 1 complete · Phase 2 complete · Phase 3 complete · Phase 4 complete · Phase 5 complete · Phase 6 next  
+**Delivery status:** Phase 0 complete · Phase 1 complete · Phase 2 complete · Phase 3 complete · Phase 4 complete · Phase 5 complete · Phase 6 complete · Phase 7 next  
 **Target:** Forum-style task management application
 
 ### Revision summary (v1 → v2)
@@ -367,7 +367,7 @@ Base path `/api`; JSON with camelCase; errors use RFC 7807 `ProblemDetails`; lis
 | PATCH | `/tasks/{id}/status` | author/assignee/admin | Status-only update |
 | DELETE | `/tasks/{id}` | author/admin | Delete with cascade |
 
-List query parameters: `status` (repeatable), `priority` (repeatable), `assigneeId` (or `me`), `tag`, `q`, `dueBefore`, `dueAfter`, `overdue`, `page` (default 1), `pageSize` (default 25, max 100), `sort` (`activity` default, `created`, `due`, `priority`).
+List query parameters: `status` (repeatable), `priority` (repeatable), `assigneeId` (or `me`), `authorId` (or `me`), `tag`, `q`, `dueBefore`, `dueAfter`, `overdue`, `page` (default 1), `pageSize` (default 25, max 100), `sort` (`activity` default, `created`, `due`, `priority`).
 
 Search is case-insensitive contains over title, body, and tag (`ILIKE`). Priority sort uses an explicit rank (Urgent > High > Normal > Low) translated to a `CASE` expression. Default list order is `LastActivityAt` descending.
 
@@ -581,6 +581,7 @@ docker compose up --build
 ### Phase 7 — Admin, profile, polish
 
 - Admin users and forums screens; profile and password change.
+- User preferences: language and color scheme stored per-user (JSONB `preferences` column on `users`, validated against the allowed values), read via `/auth/me` and writable via `PUT /me/preferences`; the profile screen gets language + scheme controls reusing the existing pickers. Server wins when signed in (applied on login/bootstrap and written back to `localStorage`); `localStorage` remains the fallback for anonymous visitors and the first paint, with a one-time "import this device's settings?" prompt on first sign-in.
 - Responsive/mobile refinements, empty/loading/error states, accessibility pass.
 - **Done when:** all roles can complete their workflows without dead ends.
 

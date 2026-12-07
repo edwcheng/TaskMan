@@ -87,6 +87,8 @@ public sealed class TaskListQuery
 
     public string? AssigneeId { get; set; }
 
+    public string? AuthorId { get; set; }
+
     public string? Tag { get; set; }
 
     public string? Q { get; set; }

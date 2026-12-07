@@ -1,10 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import i18n from '../i18n'
+import { registerPrimeVueConfig } from '../i18n/primevueBridge'
 import { useUiStore } from './ui'
+
+// Mirrors main.ts: register a config object standing in for PrimeVue's live
+// reactive config so the locale swap can be asserted without an app.
+const primeVueConfig: { locale: Record<string, unknown> } = { locale: {} }
 
 beforeEach(() => {
   localStorage.clear()
   document.documentElement.classList.remove('p-dark')
+  document.documentElement.removeAttribute('lang')
+  i18n.global.locale.value = 'en'
+  registerPrimeVueConfig(primeVueConfig)
   setActivePinia(createPinia())
 })
 
@@ -68,5 +77,54 @@ describe('useUiStore', () => {
     const ui = useUiStore()
 
     expect(ui.sidebarCollapsed).toBe(true)
+  })
+
+  it('defaults to English', () => {
+    const ui = useUiStore()
+
+    expect(ui.locale).toBe('en')
+    expect(i18n.global.locale.value).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+    expect(primeVueConfig.locale.dayNamesShort).toEqual([
+      'Sun',
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+    ])
+  })
+
+  it('switches the language across i18n, the PrimeVue locale, and the html lang attribute', () => {
+    const ui = useUiStore()
+
+    ui.setLocale('zh-TW')
+
+    expect(ui.locale).toBe('zh-TW')
+    expect(i18n.global.locale.value).toBe('zh-TW')
+    expect(localStorage.getItem('taskman.locale')).toBe('zh-TW')
+    expect(document.documentElement.lang).toBe('zh-TW')
+    expect(primeVueConfig.locale.dayNamesShort).toEqual([
+      '週日',
+      '週一',
+      '週二',
+      '週三',
+      '週四',
+      '週五',
+      '週六',
+    ])
+    expect(primeVueConfig.locale.today).toBe('今天')
+  })
+
+  it('restores a stored language on store creation', () => {
+    localStorage.setItem('taskman.locale', 'zh-CN')
+
+    const ui = useUiStore()
+
+    expect(ui.locale).toBe('zh-CN')
+    expect(i18n.global.locale.value).toBe('zh-CN')
+    expect(document.documentElement.lang).toBe('zh-CN')
+    expect(primeVueConfig.locale.today).toBe('今天')
   })
 })
