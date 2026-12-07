@@ -6,6 +6,12 @@
 # dotenv files
 .env
 
+# Project-specific
+backups/
+playwright-report/
+certs/
+data/
+
 # User-specific files
 *.rsuser
 *.suo

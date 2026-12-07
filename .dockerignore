@@ -2,6 +2,8 @@
 **/obj/
 **/node_modules/
 **/dist/
+web/test-results/
+web/playwright-report/
 .git/
 .gitignore
 .env
@@ -11,3 +13,4 @@ PLAN.md
 PLAN.md.bak
 certs/
 data/
+backups/

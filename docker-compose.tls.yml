@@ -1,0 +1,16 @@
+# TLS override: docker compose -f docker-compose.yml -f docker-compose.tls.yml up --build
+#
+# Expects certs/fullchain.pem and certs/privkey.pem in the repo root (gitignored).
+# Plain HTTP (port 80) redirects to HTTPS (port 443); HSTS is sent on the TLS
+# server only. Set AUTH__COOKIESECURE=true in .env so session cookies are
+# marked Secure, and keep ForwardedHeaders__KnownNetworks pointing at the
+# Compose network so rate limiting sees client IPs, not the proxy's.
+
+services:
+  web:
+    ports: !override
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+      - ./docker/nginx/tls.conf:/etc/nginx/conf.d/default.conf:ro

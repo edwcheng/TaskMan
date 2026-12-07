@@ -231,11 +231,7 @@ function onReplyDeleted(id: string): void {
                   option-value="value"
                   :disabled="statusBusy"
                   :aria-label="t('taskDetail.changeStatusAria')"
-                  @change="
-                    changeStatus(
-                      ($event.originalEvent.target as HTMLSelectElement).value as TaskItemStatus
-                    )
-                  "
+                  @change="changeStatus($event.value as TaskItemStatus)"
                 />
                 <StatusBadge v-else :status="task.status" />
               </dd>
