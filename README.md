@@ -13,6 +13,18 @@ The full design is in [PLAN.md](PLAN.md).
 - Vue 3 + TypeScript + Vite (PrimeVue, Pinia, Vue Router)
 - Nginx + Docker Compose
 
+## Ports at a glance
+
+The app runs in one of two modes; the ports differ between them.
+
+| Mode | UI | API | Database |
+|---|---|---|---|
+| Local development | `localhost:5173` (Vite dev server, hot reload) | `localhost:5000` (`dotnet run`) | dev Postgres on `localhost:5432` via `docker-compose.dev.yml` |
+| Docker stack (HTTP) | `localhost:8080` (Nginx serving the built SPA; `WEB_PORT` to change) | internal only — Nginx proxies `/api`, `/swagger`, `/health` to the `api` container | internal only |
+| Docker stack (TLS) | `:443` HTTPS + `:80` redirect (`HTTP_PORT`/`HTTPS_PORT`) | internal only | internal only |
+
+In local development Vite proxies `/api` and `/health` to the API on port 5000, keeping session cookies same-origin. In the Docker stack the API's container port 8080 is never published; Nginx is the only entry point.
+
 ## Prerequisites
 
 - .NET 10 SDK (the repository pins `10.0.404` in `global.json`)
