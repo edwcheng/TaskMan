@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using TaskMan.Api.Middleware;
 using TaskMan.Api.Security;
 using TaskMan.Infrastructure;
@@ -94,7 +95,21 @@ await app.Services.InitializeDatabaseAsync();
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
-app.UseStatusCodePages();
+app.UseStatusCodePages(async context =>
+{
+    var response = context.HttpContext.Response;
+    var statusCode = response.StatusCode;
+
+    await response.WriteAsJsonAsync(
+        new ProblemDetails
+        {
+            Status = statusCode,
+            Title = ReasonPhrases.GetReasonPhrase(statusCode),
+        },
+        options: null,
+        contentType: "application/problem+json",
+        cancellationToken: context.HttpContext.RequestAborted);
+});
 
 if (swaggerEnabled)
 {
